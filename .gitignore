@@ -3,3 +3,15 @@ build/
 local.properties
 *.apk
 .idea/
+.DS_Store
+node_modules/
+.wrangler/
+.dev.vars
+.env*
+google-services.json
+*service-account*.json
+*-firebase-adminsdk-*.json
+*.jks
+*.keystore
+.claude/settings.local.json
+relay/wrangler.jsonc

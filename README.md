@@ -5,3 +5,5 @@ Step 1 (this commit): `app/` is an OTP delivery test. It logs SMS from sender `T
 
 Build: `JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=/opt/homebrew/share/android-commandlinetools ./gradlew assembleDebug`
 APK: `app/build/outputs/apk/debug/app-debug.apk`
+
+Contact: famshare@cinematicgenius007.com

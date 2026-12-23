@@ -1,0 +1,17 @@
+// Copy to wrangler.jsonc (gitignored) and fill in your own account and database ids.
+{
+  "name": "famshare-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "account_id": "YOUR_ACCOUNT_ID",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "famshare",
+      "database_id": "YOUR_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./app/google-services.json)",
+      "Read(~/.config/famshare/**)",
+      "Read(./**/*firebase-adminsdk*.json)",
+      "Read(./**/*service-account*.json)"
+    ]
+  }
+}
