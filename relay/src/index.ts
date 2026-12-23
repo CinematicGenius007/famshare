@@ -38,6 +38,7 @@ interface Device {
   push_token: string | null;
   status: "pending" | "active" | "removed";
   invited_by: string | null;
+  proof: string | null;
   endorsement: string | null;
   roster: string | null;
   roster_signature: string | null;
@@ -75,6 +76,7 @@ const publicMember = (d: Device) => ({
   signKey: d.sign_key,
   encKey: d.enc_key,
   invitedBy: d.invited_by,
+  proof: d.proof,
   endorsement: d.endorsement,
   seenAt: d.seen_at,
 });
@@ -144,6 +146,7 @@ async function createFamily(env: Env, body: Record<string, unknown>) {
 async function join(env: Env, body: Record<string, unknown>, ctx: ExecutionContext) {
   const keys = await deviceKeys(body);
   const tokenHash = await sha256Hex(text(body.token, "token", 100));
+  const proof = body.proof === undefined ? null : text(body.proof, "proof", 100);
   // Deleting and reading in one statement makes the token single use.
   const invite = await env.DB.prepare("DELETE FROM invites WHERE token_hash = ? AND expires_at > ? RETURNING *")
     .bind(tokenHash, Date.now())
@@ -157,9 +160,9 @@ async function join(env: Env, body: Record<string, unknown>, ctx: ExecutionConte
   const deviceId = randomToken();
   const now = Date.now();
   await env.DB.prepare(
-    "INSERT INTO devices (id, family_id, name, sign_key, enc_key, push_token, status, invited_by, created_at, seen_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)",
+    "INSERT INTO devices (id, family_id, name, sign_key, enc_key, push_token, status, invited_by, proof, created_at, seen_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)",
   )
-    .bind(deviceId, invite.family_id, keys.name, keys.signKey, keys.encKey, keys.pushToken, inviter.id, now, now)
+    .bind(deviceId, invite.family_id, keys.name, keys.signKey, keys.encKey, keys.pushToken, inviter.id, proof, now, now)
     .run();
   ctx.waitUntil(notify(env, inviter, { type: "join", deviceId }, LIMITS.inviteMs));
   return { familyId: invite.family_id, deviceId, inviter: publicMember(inviter) };

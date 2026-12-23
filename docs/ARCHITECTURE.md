@@ -27,18 +27,19 @@ Kotlin, Jetpack Compose, one Gradle module, `minSdk 29`, application id `dev.fam
 | `crypto` | Key generation, encrypt, decrypt, sign. Uses Tink, with keys wrapped by Android Keystore. |
 | `relay` | HTTP client for the Worker. Retries with backoff. |
 | `push` | FCM service. Decrypts and shows a notification with a Copy action. |
-| `data` | Room: rules, members, inbox, sent log. |
-| `ui` | Setup, Inbox, Sharing, Family, Send note. |
+| `data` | Rules, members, inbox and sent log, kept as JSON in app storage with backups off. |
+| `core` | Pure Kotlin: signed strings, trust checks, sender matching, code extraction. |
+| `ui` | Onboarding, Inbox (with permission setup), Sharing, Family, Send note. |
 
 ### Sender rules
 
-- Match the sender header exactly, after removing the Indian DLT prefix and suffix (`VM-HDFCBK-T` becomes `HDFCBK`). A "contains" match, as in the test app, would also match lookalike senders.
+- Match the sender header exactly, after removing the Indian DLT prefix and suffix (`VM-HDFCBK-T` becomes `HDFCBK`). A "contains" match would also match lookalike senders.
 - Nothing is forwarded unless a rule matches and sharing is on.
 - Forward the code and the message text, so the recipient can see what the code authorises.
 
 ### Phone ergonomics
 
-- Draw edge to edge and apply window insets. The test app skipped this, so its status text sat under the title bar.
+- Draw edge to edge and apply window insets. Without this, text sits under the system bars.
 - Primary actions and navigation sit in the bottom third of the screen.
 - Touch targets are at least 48 dp.
 - Layouts are designed at 360 x 800 dp and scroll when text is scaled up.
@@ -87,8 +88,8 @@ sequenceDiagram
   participant B as New phone
   A->>W: create invite (signed)
   W-->>A: one-time token, 5 minutes
-  A->>B: QR shown in person (relay URL, token, A key fingerprint)
-  B->>W: join with token and B public keys
+  A->>B: QR shown in person (relay URL, token, secret, A key fingerprint)
+  B->>W: join with token, B public keys and proof
   W-->>B: member keys, checked against the fingerprint
   W-->>A: push "a phone wants to join"
   Note over A,B: both show the same three words
@@ -96,7 +97,7 @@ sequenceDiagram
   W-->>B: accepted
 ```
 
-A new phone joins only after someone on an existing phone confirms that the words match. The words are derived from both phones' public keys.
+A new phone joins only after someone on an existing phone confirms that the words match. The words are derived from both phones' public keys. Because three words are short enough to brute force, B also sends an HMAC of its keys under the secret in the QR code. The relay never sees the secret, so A drops any join request whose HMAC does not match.
 
 ## Storage limits
 
@@ -119,7 +120,7 @@ Messages are deleted on acknowledgement. A cron trigger deletes expired messages
 - **Removal:** removing a member stops encryption to that device immediately.
 - **Logs:** neither the app nor the Worker logs message text or codes.
 
-A forwarded bank OTP can authorise a payment. Anyone holding an unlocked family phone can read it, so showing codes should require a screen lock.
+A forwarded bank OTP can authorise a payment. Anyone holding an unlocked family phone can read it, so the app shows codes only on a phone with a screen lock.
 
 ## Self-hosting
 
@@ -132,16 +133,12 @@ Each family runs its own Worker, D1 database and Firebase project. `google-servi
 - Android may require "Allow restricted settings" before SMS access can be granted.
 - Some phone makers delay background work. Setup asks for a battery exemption.
 
-## Build order
+## Testing
 
-1. Relay: routes, D1 schema, tests.
-2. App shell: theme, navigation, insets.
-3. Pairing and keys.
-4. SMS rules, send, receive, notification. Test between two real phones.
-5. Notes, sent log, setup screen.
+| What | How |
+|---|---|
+| Relay routes and signatures | `npm test` in `relay/` |
+| Trust, sender matching, code extraction | `./gradlew testDebugUnitTest` |
+| Pairing, encryption, send, remove on a device | `npm run dev` in `relay/`, then `./gradlew connectedDebugAndroidTest` with an emulator. Needs an empty local database. |
 
-## Needed from the owner
-
-- A Firebase project, for `google-services.json` and the FCM service account.
-- The Cloudflare account to deploy the Worker to.
-- A second Android phone for end-to-end testing.
+Push delivery, QR scanning and real SMS need two real phones.

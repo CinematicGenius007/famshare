@@ -1,0 +1,217 @@
+package dev.famshare.relay
+
+import dev.famshare.core.Member
+import dev.famshare.core.fingerprint
+import dev.famshare.core.joinProof
+import dev.famshare.core.memberText
+import dev.famshare.core.messageText
+import dev.famshare.core.rosterText
+import dev.famshare.core.trustedMembers
+import dev.famshare.core.verify
+import dev.famshare.crypto.Keys
+import dev.famshare.data.Received
+import dev.famshare.data.Sent
+import dev.famshare.data.State
+import dev.famshare.data.Status
+import dev.famshare.data.Store
+import dev.famshare.data.objects
+import dev.famshare.data.stringOrNull
+import dev.famshare.data.toJson
+import dev.famshare.data.toMember
+import java.io.IOException
+import java.security.SecureRandom
+import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class Join(val member: Member, val proof: String?)
+
+/** Everything this phone does with its family. All functions block, so call them off the main thread. */
+class Family(private val store: Store, private val keys: Keys, private val onReceived: (Received) -> Unit) {
+    private val state get() = store.value
+
+    private fun client() = RelayClient(state.relayUrl, keys, state.deviceId)
+
+    private fun myKeys(name: String) =
+        JSONObject().put("name", name).put("signKey", keys.signKey).put("encKey", keys.encKey)
+
+    fun create(relayUrl: String, name: String) {
+        val made = RelayClient(relayUrl, keys).post("/families", myKeys(name))
+        val me = Member(made.getString("deviceId"), name, keys.signKey, keys.encKey)
+        store.update {
+            State(Status.ACTIVE, relayUrl, made.getString("familyId"), me.id, members = listOf(me))
+        }
+    }
+
+    /** The text to show as a QR code. The secret in it never goes to the relay. */
+    fun invite(): String {
+        val invite = client().post("/invites")
+        val secret = UUID.randomUUID().toString() + SecureRandom().nextLong()
+        store.update { it.copy(inviteSecrets = (listOf(secret) + it.inviteSecrets).take(3)) }
+        return JSONObject()
+            .put("u", state.relayUrl)
+            .put("t", invite.getString("token"))
+            .put("k", secret)
+            .put("f", fingerprint(keys.signKey, keys.encKey))
+            .toString()
+    }
+
+    fun join(qr: String, name: String) {
+        val code = runCatching { JSONObject(qr) }.getOrNull()
+        if (code == null || !code.has("k")) throw IOException("That is not a famshare code")
+        val body = myKeys(name)
+            .put("token", code.getString("t"))
+            .put("proof", joinProof(code.getString("k"), keys.signKey, keys.encKey))
+        val joined = RelayClient(code.getString("u"), keys).post("/join", body)
+        val inviter = joined.getJSONObject("inviter").toMember()
+        if (fingerprint(inviter.signKey, inviter.encKey) != code.getString("f")) {
+            throw IOException("The relay sent different keys than the code. Do not continue.")
+        }
+        store.update {
+            State(
+                Status.PENDING, code.getString("u"), joined.getString("familyId"),
+                joined.getString("deviceId"), inviter = inviter,
+            )
+        }
+    }
+
+    /** For a phone waiting for approval. */
+    fun checkApproval() {
+        val inviter = state.inviter ?: return
+        val me = try {
+            client().get("/me")
+        } catch (error: RelayException) {
+            if (!error.notAMember) throw error
+            // The owner of the other phone chose not to add this one.
+            store.update { State(status = Status.REMOVED) }
+            return
+        }
+        if (me.getString("status") != "active") return
+        val roster = me.getString("roster")
+        val signed = rosterText(state.familyId, state.deviceId, roster)
+        if (!verify(inviter.signKey, me.getString("rosterSignature"), signed)) {
+            throw IOException("The family list is not signed by the phone you scanned")
+        }
+        val members = JSONArray(roster).objects { it.toMember() }
+        store.update { it.copy(status = Status.ACTIVE, members = members, inviter = null) }
+        sync()
+    }
+
+    /** Join requests whose proof shows they scanned a code from this phone. */
+    fun joins(): List<Join> = client().get("/joins").getJSONArray("joins")
+        .objects { Join(it.toMember(), it.stringOrNull("proof")) }
+        .filter { join ->
+            state.inviteSecrets.any { join.proof == joinProof(it, join.member.signKey, join.member.encKey) }
+        }
+
+    fun approve(join: Join, name: String) {
+        val joining = join.member
+        val endorsement = keys.sign(memberText(state.familyId, joining.id, joining.signKey, joining.encKey))
+        val member = joining.copy(name = name, invitedBy = state.deviceId, endorsement = endorsement)
+        val members = state.members.filter { it.id != member.id } + member
+        val roster = JSONArray(members.map { it.toJson() }).toString()
+        client().post(
+            "/joins/${joining.id}/approve",
+            JSONObject()
+                .put("name", name)
+                .put("endorsement", endorsement)
+                .put("roster", roster)
+                .put("rosterSignature", keys.sign(rosterText(state.familyId, joining.id, roster))),
+        )
+        store.update { it.copy(members = members) }
+    }
+
+    fun reject(join: Join) {
+        client().post("/joins/${join.member.id}/reject")
+    }
+
+    fun remove(id: String) {
+        client().delete("/members/$id")
+        store.update { s -> s.copy(members = s.members.filter { it.id != id }) }
+    }
+
+    /** Refreshes members, fetches anything a push missed, and records being removed. */
+    fun sync() {
+        if (state.status == Status.PENDING) return checkApproval()
+        if (state.status != Status.ACTIVE) return
+        try {
+            val listed = client().get("/members").getJSONArray("members").objects { it.toMember() }
+            store.update { it.copy(members = trustedMembers(it.familyId, it.members, listed)) }
+            client().get("/messages").getJSONArray("messages").objects { it }.forEach(::receive)
+        } catch (error: RelayException) {
+            if (!error.notAMember) throw error
+            store.update { it.copy(status = Status.REMOVED, members = emptyList(), rules = emptyList()) }
+        }
+    }
+
+    /** [message] is a push payload or an entry of GET /messages. Bad signatures are dropped. */
+    fun receive(message: JSONObject) {
+        val id = message.getString("id")
+        val from = message.getString("from")
+        val kind = message.getString("kind")
+        val ciphertext = message.getString("ciphertext")
+        if (state.members.none { it.id == from }) {
+            val listed = client().get("/members").getJSONArray("members").objects { it.toMember() }
+            store.update { it.copy(members = trustedMembers(it.familyId, it.members, listed)) }
+        }
+        val sender = state.members.firstOrNull { it.id == from }
+        val signed = messageText(from, state.deviceId, kind, ciphertext)
+        if (sender != null && verify(sender.signKey, message.getString("signature"), signed)) {
+            runCatching {
+                val plain = JSONObject(keys.decrypt(ciphertext, context(from, state.deviceId, kind)))
+                Received(
+                    plain.getString("u"), from, kind, plain.getString("s"),
+                    plain.stringOrNull("c"), plain.getString("t"), plain.getLong("at"),
+                )
+            }.onSuccess(::keep)
+        }
+        client().delete("/messages/$id")
+    }
+
+    private fun keep(received: Received) {
+        var new = false
+        store.update { s ->
+            // The same message can arrive by push and by fetch.
+            new = s.inbox.none { it.uid == received.uid }
+            if (new) s.copy(inbox = (listOf(received) + s.inbox).sortedByDescending { it.at }.take(50)) else s
+        }
+        if (new) onReceived(received)
+    }
+
+    /** [recipients] empty means everyone. */
+    fun send(kind: String, sender: String, code: String?, text: String, recipients: Set<String>, sentAt: Long) {
+        val targets = state.others.filter { recipients.isEmpty() || it.id in recipients }
+        if (targets.isEmpty()) return
+        val plain = JSONObject()
+            .put("u", "${state.deviceId}-$sentAt-${text.hashCode()}")
+            .put("s", sender)
+            .put("c", code)
+            .put("t", text.take(MAX_TEXT))
+            .put("at", sentAt)
+            .toString()
+        val items = targets.map {
+            val ciphertext = keys.encrypt(it.encKey, plain, context(state.deviceId, it.id, kind))
+            JSONObject()
+                .put("to", it.id)
+                .put("ciphertext", ciphertext)
+                .put("signature", keys.sign(messageText(state.deviceId, it.id, kind, ciphertext)))
+        }
+        val result = client().post("/messages", JSONObject().put("kind", kind).put("items", JSONArray(items)))
+        val sentTo = result.getJSONArray("sent").let { list -> List(list.length()) { list.getString(it) } }
+        store.update { it.copy(sent = (listOf(Sent(sender, code, sentTo, sentAt)) + it.sent).take(100)) }
+    }
+
+    fun setPushToken(token: String) {
+        if (state.status == Status.NONE || token == state.pushToken) return
+        if (state.status != Status.ACTIVE) return
+        client().put("/push-token", JSONObject().put("pushToken", token))
+        store.update { it.copy(pushToken = token) }
+    }
+
+    private fun context(from: String, to: String, kind: String) = "famshare|$from|$to|$kind"
+
+    companion object {
+        /** Keeps the ciphertext under the relay's 4 KB limit, even for three-byte characters. */
+        const val MAX_TEXT = 900
+    }
+}

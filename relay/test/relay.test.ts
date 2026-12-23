@@ -74,7 +74,7 @@ async function founder() {
 async function requestJoin(inviter: Phone) {
   const invite = await call("POST", "/invites", undefined, inviter);
   const me = await phone();
-  const body = { token: invite.body.token, name: "Moto G45", signKey: me.signKey, encKey: me.encKey };
+  const body = { token: invite.body.token, name: "Moto G45", signKey: me.signKey, encKey: me.encKey, proof: "proof" };
   const joined = await call("POST", "/join", body);
   me.id = joined.body.deviceId;
   me.familyId = joined.body.familyId;
@@ -128,7 +128,7 @@ describe("families and pairing", () => {
     const { me: mum } = await requestJoin(dad);
     expect((await call("GET", "/me", undefined, mum)).body.status).toBe("pending");
     expect((await call("GET", "/members", undefined, mum)).status).toBe(403);
-    expect((await call("GET", "/joins", undefined, dad)).body.joins).toHaveLength(1);
+    expect((await call("GET", "/joins", undefined, dad)).body.joins).toMatchObject([{ proof: "proof" }]);
 
     await approve(dad, mum);
     const members = (await call("GET", "/members", undefined, mum)).body.members;
