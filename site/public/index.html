@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>famshare: share OTPs with family, privately (open source Android app)</title>
+<meta name="description" content="Open source Android app that forwards the one-time codes you choose to your family, encrypted, through a server you run yourself.">
+<link rel="canonical" href="https://famshare.cinematicgenius007.com/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="author" content="CinematicGenius007">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Plain-text summary">
+<meta name="theme-color" content="#FFD100">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:image:alt" content="famshare: Pass the code. Keep it in the family.">
+<meta property="og:site_name" content="famshare">
+<meta property="og:title" content="famshare: share OTPs with family, privately (open source Android app)">
+<meta property="og:description" content="Open source Android app that forwards the one-time codes you choose to your family, encrypted, through a server you run yourself.">
+<meta property="og:url" content="https://famshare.cinematicgenius007.com/">
+<meta property="og:image" content="https://famshare.cinematicgenius007.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://famshare.cinematicgenius007.com/#website","url":"https://famshare.cinematicgenius007.com/","name":"famshare","description":"Open source Android app that forwards the one-time codes you choose to your family, encrypted, through a server you run yourself.","inLanguage":"en"},{"@type":"WebPage","@id":"https://famshare.cinematicgenius007.com/#webpage","url":"https://famshare.cinematicgenius007.com/","name":"famshare: share OTPs with family, privately","isPartOf":{"@id":"https://famshare.cinematicgenius007.com/#website"},"about":{"@id":"https://famshare.cinematicgenius007.com/#app"},"dateModified":"2026-12-23","primaryImageOfPage":"https://famshare.cinematicgenius007.com/og.png"},{"@type":"SoftwareApplication","@id":"https://famshare.cinematicgenius007.com/#app","name":"famshare","description":"Open source Android app that forwards the one-time codes you choose to your family, encrypted, through a server you run yourself.","url":"https://famshare.cinematicgenius007.com/","image":"https://famshare.cinematicgenius007.com/og.png","applicationCategory":"CommunicationApplication","operatingSystem":"Android 10 or later","creativeWorkStatus":"In development","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","sameAs":"https://github.com/CinematicGenius007/famshare","author":{"@type":"Person","name":"CinematicGenius007","url":"https://github.com/CinematicGenius007"}},{"@type":"SoftwareSourceCode","@id":"https://famshare.cinematicgenius007.com/#source","name":"famshare source code","codeRepository":"https://github.com/CinematicGenius007/famshare","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":["Kotlin","TypeScript"],"runtimePlatform":"Android, Cloudflare Workers","targetProduct":{"@id":"https://famshare.cinematicgenius007.com/#app"}}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="wrap nav">
+  <a class="brand" href="/"><svg width="36" height="36" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#FFD100"/><path d="M22 48 48 25 74 48" fill="none" stroke="#111111" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><g fill="#111111"><circle cx="28" cy="68" r="7.5"/><circle cx="48" cy="68" r="7.5"/><circle cx="68" cy="68" r="7.5"/></g></svg><span>famshare</span></a>
+  <nav aria-label="Main">
+    <a href="#how">How it works</a><a href="#careful">Be careful</a><a href="#run">Run your own</a><a href="#contribute">Contribute</a><a href="https://github.com/CinematicGenius007/famshare">GitHub</a>
+  </nav>
+</header>
+<main>
+<section class="wrap hero">
+  <div>
+    <h1>Pass the code. Keep it in the family.</h1>
+    <p class="lead">famshare is a private Android app that forwards the one-time codes you choose, from your phone to your family's. Open source, and you run the server yourself.</p>
+    <p class="actions"><a class="button" href="https://github.com/CinematicGenius007/famshare">View the source on GitHub</a><a class="quiet" href="#careful">Read the warnings first</a></p>
+    <p class="status">Status: relay working. Android app in progress. No download yet.</p>
+  </div>
+  <div class="card" aria-label="Example of a forwarded code">
+    <p class="card-top"><strong>From Dad's phone</strong><span>now</span></p>
+    <p class="code">482 913</p>
+    <p>HDFCBK: 482913 is the OTP for Rs 1,240 at BigBasket. Do not share it outside your family.</p>
+    <p class="copy" aria-hidden="true">Copy code</p>
+  </div>
+</section>
+<section id="how" class="band surface"><div class="wrap">
+  <h2>How it works</h2>
+  <p class="intro">famshare forwards SMS one-time passwords (OTPs) from senders you pick, such as your bank, to family members' Android phones. Messages are end-to-end encrypted and pass through a relay that your family runs.</p>
+  <ol class="steps">
+    <li><h3>1 · Pair in person</h3><p>Scan a QR code from a family member's phone. Both screens show the same three words. Confirm only if they match.</p></li>
+    <li><h3>2 · Choose senders</h3><p>Pick exactly which senders to forward, and to whom. Everything else stays on your phone. One switch stops it all.</p></li>
+    <li><h3>3 · Codes arrive</h3><p>The code is encrypted on your phone, passes through your relay, and opens only on theirs. You can send short typed notes too.</p></li>
+  </ol>
+  <ol class="path" aria-label="Path of a code"><li>Your phone · encrypts</li><li>Relay · Cloudflare Worker + D1</li><li>Family phone · decrypts</li></ol>
+  <p>The relay and Firebase only see encrypted text. The relay does see who sends to whom, when, and whether it is a code or a note.</p>
+</div></section>
+<section id="careful" class="band signal"><div class="wrap split">
+  <div><h2 class="big">Always be careful.</h2><p>A one-time code can move money. Sharing one is a real risk, even with people you love.</p></div>
+  <ul class="warnings">
+<li><strong>Only add people you know, in person.</strong> Never scan or show a pairing code over a call, chat or screenshot.</li>
+<li><strong>Never install it because a caller asked.</strong> Scammers ask for exactly this. No bank, police or company needs your codes.</li>
+<li><strong>Lock your screen.</strong> Anyone holding an unlocked family phone can read what it received.</li>
+<li><strong>Your bank's terms may forbid sharing OTPs.</strong> Check them. You carry that risk.</li>
+<li><strong>No independent security audit, no warranty.</strong> Read the code before you trust it.</li>
+  </ul>
+</div></section>
+<section id="run" class="band"><div class="wrap split">
+  <div><h2>Run your own</h2><p>There is no famshare service. Each family brings its own Cloudflare account and Firebase project. Register your phone right after deploying: the first phone owns the relay.</p><p><a href="https://github.com/CinematicGenius007/famshare/blob/main/relay/README.md">Full setup guide</a></p></div>
+  <pre><code>git clone https://github.com/CinematicGenius007/famshare
+cd famshare/relay &amp;&amp; npm install
+npx wrangler d1 create famshare
+cp wrangler.example.jsonc wrangler.jsonc   <b># add your ids</b>
+npm run deploy
+npx wrangler secret put FCM_SERVICE_ACCOUNT &lt; key.json</code></pre>
+</div></section>
+<section class="band rule"><div class="wrap halves">
+  <div id="contribute"><h2>Contribute</h2><p>Open an issue before a large change. Keep pull requests small, add a test, and never commit keys, ids or real messages. Report security problems privately to <a href="mailto:famshare@cinematicgenius007.com">famshare@cinematicgenius007.com</a>, not in an issue.</p></div>
+  <div id="license"><h2>License</h2><p><a href="https://github.com/CinematicGenius007/famshare/blob/main/LICENSE">Apache License 2.0</a>. Use it, change it and share it, including commercially. Keep the license and notices. It comes as is, with no warranty.</p></div>
+</div></section>
+</main>
+<footer><div class="wrap"><strong>famshare</strong><a href="mailto:famshare@cinematicgenius007.com">famshare@cinematicgenius007.com</a><a href="https://github.com/CinematicGenius007/famshare">github.com/CinematicGenius007/famshare</a></div></footer>
+</body>
+</html>

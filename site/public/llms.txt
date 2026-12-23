@@ -1,0 +1,28 @@
+# famshare
+
+> Open source Android app that forwards the one-time codes you choose to your family, encrypted, through a server you run yourself.
+
+Status (2026-12-23): in development. The relay works. The Android app is not finished and there is no download yet.
+
+## Facts
+
+- Purpose: forward SMS one-time passwords (OTPs) from senders you choose to family members' phones, and send short typed notes.
+- Platform: Android 10 or later. SMS only; RCS messages are not forwarded.
+- Pairing: in person, by QR code, confirmed by matching three words on both screens.
+- Privacy: message text is end-to-end encrypted. The relay sees who sends to whom, when, and whether it is a code or a note.
+- Hosting: there is no famshare service. Each family runs its own Cloudflare Worker, D1 database and Firebase project.
+- License: Apache License 2.0. No warranty. No independent security audit.
+
+## Warnings
+
+- Only add people you know, in person.
+- Never install it because a caller asked you to. No bank, police or company needs your codes.
+- Your bank's terms may forbid sharing OTPs.
+
+## Links
+
+- [Website](https://famshare.cinematicgenius007.com/)
+- [Source code](https://github.com/CinematicGenius007/famshare)
+- [Architecture](https://github.com/CinematicGenius007/famshare/blob/main/docs/ARCHITECTURE.md)
+- [Run your own relay](https://github.com/CinematicGenius007/famshare/blob/main/relay/README.md)
+- [Contributing](https://github.com/CinematicGenius007/famshare/blob/main/CONTRIBUTING.md)

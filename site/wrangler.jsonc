@@ -1,0 +1,9 @@
+// Static website. Set CLOUDFLARE_ACCOUNT_ID, then: npx wrangler deploy
+{
+  "name": "famshare-site",
+  "compatibility_date": "2026-08-01",
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "famshare.cinematicgenius007.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

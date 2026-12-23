@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://famshare.cinematicgenius007.com/sitemap.xml
