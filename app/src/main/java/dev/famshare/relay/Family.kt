@@ -9,6 +9,7 @@ import dev.famshare.core.rosterText
 import dev.famshare.core.trustedMembers
 import dev.famshare.core.verify
 import dev.famshare.crypto.Keys
+import dev.famshare.data.Journal
 import dev.famshare.data.Received
 import dev.famshare.data.Sent
 import dev.famshare.data.State
@@ -41,6 +42,7 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
         store.update {
             State(Status.ACTIVE, relayUrl, made.getString("familyId"), me.id, members = listOf(me))
         }
+        Journal.info("family created")
     }
 
     /** The text to show as a QR code. The secret in it never goes to the relay. */
@@ -73,6 +75,7 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
                 joined.getString("deviceId"), inviter = inviter,
             )
         }
+        Journal.info("join requested, waiting for approval")
     }
 
     /** For a phone waiting for approval. */
@@ -84,6 +87,7 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
             if (!error.notAMember) throw error
             // The owner of the other phone chose not to add this one.
             store.update { State(status = Status.REMOVED) }
+            Journal.info("join was refused")
             return
         }
         if (me.getString("status") != "active") return
@@ -94,6 +98,7 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
         }
         val members = JSONArray(roster).objects { it.toMember() }
         store.update { it.copy(status = Status.ACTIVE, members = members, inviter = null) }
+        Journal.info("joined, ${members.size} phones")
         sync()
     }
 
@@ -119,6 +124,7 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
                 .put("rosterSignature", keys.sign(rosterText(state.familyId, joining.id, roster))),
         )
         store.update { it.copy(members = members) }
+        Journal.info("approved a phone")
     }
 
     fun reject(join: Join) {
@@ -127,6 +133,7 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
 
     fun remove(id: String) {
         client().delete("/members/$id")
+        Journal.info("removed a phone")
         store.update { s -> s.copy(members = s.members.filter { it.id != id }) }
     }
 
@@ -137,10 +144,13 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
         try {
             val listed = client().get("/members").getJSONArray("members").objects { it.toMember() }
             store.update { it.copy(members = trustedMembers(it.familyId, it.members, listed)) }
-            client().get("/messages").getJSONArray("messages").objects { it }.forEach(::receive)
+            val waiting = client().get("/messages").getJSONArray("messages").objects { it }
+            Journal.info("synced, ${waiting.size} waiting")
+            waiting.forEach(::receive)
         } catch (error: RelayException) {
             if (!error.notAMember) throw error
             store.update { it.copy(status = Status.REMOVED, members = emptyList(), rules = emptyList()) }
+            Journal.info("this phone was removed from the family")
         }
     }
 
@@ -163,7 +173,9 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
                     plain.getString("u"), from, kind, plain.getString("s"),
                     plain.stringOrNull("c"), plain.getString("t"), plain.getLong("at"),
                 )
-            }.onSuccess(::keep)
+            }.onSuccess(::keep).onFailure { Journal.error("decrypting a $kind", it) }
+        } else {
+            Journal.info("dropped a $kind: ${if (sender == null) "unknown sender" else "bad signature"}")
         }
         client().delete("/messages/$id")
     }
@@ -175,13 +187,18 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
             new = s.inbox.none { it.uid == received.uid }
             if (new) s.copy(inbox = (listOf(received) + s.inbox).sortedByDescending { it.at }.take(50)) else s
         }
-        if (new) onReceived(received)
+        if (!new) return
+        Journal.info("received a ${received.kind}")
+        onReceived(received)
     }
 
     /** [recipients] empty means everyone. */
     fun send(kind: String, sender: String, code: String?, text: String, recipients: Set<String>, sentAt: Long) {
         val targets = state.others.filter { recipients.isEmpty() || it.id in recipients }
-        if (targets.isEmpty()) return
+        if (targets.isEmpty()) {
+            Journal.info("nothing to send: no other phone chosen")
+            return
+        }
         val plain = JSONObject()
             .put("u", "${state.deviceId}-$sentAt-${text.hashCode()}")
             .put("s", sender)
@@ -198,6 +215,7 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
         }
         val result = client().post("/messages", JSONObject().put("kind", kind).put("items", JSONArray(items)))
         val sentTo = result.getJSONArray("sent").let { list -> List(list.length()) { list.getString(it) } }
+        Journal.info("relay accepted a $kind for ${sentTo.size} of ${targets.size}")
         store.update { it.copy(sent = (listOf(Sent(sender, code, sentTo, sentAt)) + it.sent).take(100)) }
     }
 
@@ -206,6 +224,7 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
         if (state.status != Status.ACTIVE) return
         client().put("/push-token", JSONObject().put("pushToken", token))
         store.update { it.copy(pushToken = token) }
+        Journal.info("push token registered")
     }
 
     private fun context(from: String, to: String, kind: String) = "famshare|$from|$to|$kind"

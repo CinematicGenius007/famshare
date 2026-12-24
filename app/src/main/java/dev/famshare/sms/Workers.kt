@@ -16,6 +16,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.famshare.R
 import dev.famshare.app
+import dev.famshare.data.Journal
 import dev.famshare.push.Notifications
 import dev.famshare.relay.Family
 import dev.famshare.relay.RelayException
@@ -29,7 +30,10 @@ class SendWorker(context: Context, params: WorkerParameters) : Worker(context, p
         val kind = inputData.getString("kind") ?: return Result.failure()
         val sentAt = inputData.getLong("at", 0)
         // A code is useless after ten minutes, so stop trying.
-        if (kind == "otp" && System.currentTimeMillis() - sentAt > 10 * 60_000) return Result.failure()
+        if (kind == "otp" && System.currentTimeMillis() - sentAt > 10 * 60_000) {
+            Journal.info("gave up on a code older than ten minutes")
+            return Result.failure()
+        }
         return try {
             applicationContext.app.family.send(
                 kind,
@@ -41,8 +45,10 @@ class SendWorker(context: Context, params: WorkerParameters) : Worker(context, p
             )
             Result.success()
         } catch (error: RelayException) {
+            Journal.error("sending a $kind", error)
             if (error.status >= 500) Result.retry() else Result.failure()
         } catch (error: IOException) {
+            Journal.error("sending a $kind", error)
             Result.retry()
         }
     }
@@ -80,7 +86,9 @@ class SendWorker(context: Context, params: WorkerParameters) : Worker(context, p
 /** The fallback when a push is missed. */
 class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result =
-        runCatching { applicationContext.app.family.sync() }.fold({ Result.success() }, { Result.failure() })
+        runCatching { applicationContext.app.family.sync() }
+            .onFailure { Journal.error("background sync", it) }
+            .fold({ Result.success() }, { Result.failure() })
 
     companion object {
         fun schedule(context: Context) {

@@ -7,6 +7,7 @@ import android.provider.Telephony
 import dev.famshare.app
 import dev.famshare.core.extractCode
 import dev.famshare.core.normalizeSender
+import dev.famshare.data.Journal
 import dev.famshare.data.Status
 
 /** Looks only at senders the owner chose. Everything else is ignored and never stored. */
@@ -19,6 +20,8 @@ class SmsReceiver : BroadcastReceiver() {
         val sender = normalizeSender(parts.firstOrNull()?.originatingAddress ?: return)
         val rule = state.rules.firstOrNull { it.sender == sender } ?: return
         val body = parts.joinToString("") { it.messageBody.orEmpty() }
+        // Logged only for chosen senders, without saying which.
+        Journal.info("SMS from a chosen sender, queued")
         SendWorker.send(context, "otp", sender, extractCode(body), body, rule.recipients)
     }
 }

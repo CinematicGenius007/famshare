@@ -45,6 +45,13 @@ async function accessToken(account: ServiceAccount): Promise<string> {
   return body.access_token;
 }
 
+async function errorCode(response: Response): Promise<string> {
+  const body = await response
+    .json<{ error?: { status?: string; details?: { errorCode?: string }[] } }>()
+    .catch(() => undefined);
+  return body?.error?.details?.find((detail) => detail.errorCode)?.errorCode ?? body?.error?.status ?? "";
+}
+
 /** Returns false when Firebase says the token is dead and should be forgotten. */
 export async function push(
   secret: string | undefined,
@@ -61,8 +68,8 @@ export async function push(
       message: { token, data, android: { priority: "HIGH", ttl: `${ttlSeconds}s` } },
     }),
   });
-  if (response.status === 404) return false;
-  // Status only. Response bodies and payloads are never logged.
-  if (!response.ok) console.error(`push failed: ${response.status}`);
-  return true;
+  // Status and FCM's error code only. Tokens and payloads are never logged.
+  if (response.ok) console.log(`push ${data.type}: sent`);
+  else console.error(`push ${data.type}: failed ${response.status} ${await errorCode(response)}`);
+  return response.status !== 404;
 }

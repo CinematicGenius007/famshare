@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import dev.famshare.App
 import dev.famshare.app
+import dev.famshare.data.Journal
 import dev.famshare.data.Status
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +50,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         app.registerPush()
-        Thread { runCatching { app.family.sync() } }.start()
+        Thread { runCatching { app.family.sync() }.onFailure { Journal.error("sync", it) } }.start()
     }
 }
 
@@ -59,6 +60,7 @@ class Actions(private val app: App, private val scope: CoroutineScope) {
         scope.launch {
             runCatching { withContext(Dispatchers.IO) { block() } }
                 .onSuccess { done() }
+                .onFailure { Journal.error("action", it) }
                 .onFailure { Toast.makeText(app, it.message ?: "Something went wrong", Toast.LENGTH_LONG).show() }
         }
     }
@@ -70,6 +72,7 @@ enum class Tab { INBOX, SHARING, FAMILY }
 sealed interface Over {
     data object Note : Over
     data object Invite : Over
+    data object Log : Over
     data class Sender(val sender: String?) : Over
 }
 
@@ -106,10 +109,11 @@ private fun Root() {
                 !active -> Onboarding(state, actions)
                 over is Over.Note -> NoteScreen(state, close)
                 over is Over.Invite -> InviteScreen(actions, close)
+                over is Over.Log -> LogScreen(close)
                 over is Over.Sender -> SenderScreen(state, (over as Over.Sender).sender, close)
                 tab == Tab.INBOX -> InboxScreen(state) { over = Over.Note }
                 tab == Tab.SHARING -> SharingScreen(state) { over = Over.Sender(it) }
-                else -> FamilyScreen(state, actions) { over = Over.Invite }
+                else -> FamilyScreen(state, actions, onInvite = { over = Over.Invite }, onLog = { over = Over.Log })
             }
         }
     }

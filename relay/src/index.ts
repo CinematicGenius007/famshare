@@ -106,7 +106,7 @@ async function authenticate(request: Request, url: URL, body: ArrayBuffer, env: 
 }
 
 async function notify(env: Env, device: Device, data: Record<string, string>, ttlMs: number) {
-  if (!device.push_token) return;
+  if (!device.push_token) return console.log(`push ${data.type}: skipped, no token`);
   try {
     const alive = await push(env.FCM_SERVICE_ACCOUNT, device.push_token, data, Math.floor(ttlMs / 1000));
     if (!alive) await env.DB.prepare("UPDATE devices SET push_token = NULL WHERE id = ?").bind(device.id).run();

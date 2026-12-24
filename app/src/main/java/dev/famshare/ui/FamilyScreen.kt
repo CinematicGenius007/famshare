@@ -44,13 +44,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
-fun FamilyScreen(state: State, actions: Actions, onInvite: () -> Unit) {
+fun FamilyScreen(state: State, actions: Actions, onInvite: () -> Unit, onLog: () -> Unit) {
     val family = LocalContext.current.app.family
     var removing by remember { mutableStateOf<String?>(null) }
     Page(
         title = "Family",
         subtitle = "${phones(state.members.size)}, end-to-end encrypted",
-        actions = { BigButton("Add a phone", onInvite, Icons.Outlined.QrCode2) },
+        actions = {
+            BigButton("Add a phone", onInvite, Icons.Outlined.QrCode2)
+            BigButton("Activity log", onLog, container = Surface)
+        },
     ) {
         state.members.forEach { member ->
             Row(
