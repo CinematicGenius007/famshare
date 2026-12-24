@@ -32,7 +32,7 @@ class SendWorker(context: Context, params: WorkerParameters) : Worker(context, p
         // A code is useless after ten minutes, so stop trying.
         if (kind == "otp" && System.currentTimeMillis() - sentAt > 10 * 60_000) {
             Journal.info("gave up on a code older than ten minutes")
-            return Result.failure()
+            return giveUp()
         }
         return try {
             applicationContext.app.family.send(
@@ -46,11 +46,17 @@ class SendWorker(context: Context, params: WorkerParameters) : Worker(context, p
             Result.success()
         } catch (error: RelayException) {
             Journal.error("sending a $kind", error)
-            if (error.status >= 500) Result.retry() else Result.failure()
+            if (error.status >= 500) Result.retry() else giveUp()
         } catch (error: IOException) {
             Journal.error("sending a $kind", error)
             Result.retry()
         }
+    }
+
+    private fun giveUp(): Result {
+        val text = inputData.getString("text").orEmpty()
+        applicationContext.app.family.giveUp(text, inputData.getLong("at", 0))
+        return Result.failure()
     }
 
     // Android 11 and older run expedited work as a foreground service.
@@ -64,13 +70,16 @@ class SendWorker(context: Context, params: WorkerParameters) : Worker(context, p
 
     companion object {
         fun send(context: Context, kind: String, sender: String, code: String?, text: String, to: Set<String>) {
+            val short = text.take(Family.MAX_TEXT)
+            val at = System.currentTimeMillis()
+            context.app.family.queue(kind, sender, code, short, to, at)
             val data = workDataOf(
                 "kind" to kind,
                 "sender" to sender,
                 "code" to code,
-                "text" to text.take(Family.MAX_TEXT),
+                "text" to short,
                 "to" to to.toTypedArray(),
-                "at" to System.currentTimeMillis(),
+                "at" to at,
             )
             val request = OneTimeWorkRequestBuilder<SendWorker>()
                 .setInputData(data)

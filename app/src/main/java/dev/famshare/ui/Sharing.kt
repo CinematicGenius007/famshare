@@ -69,14 +69,6 @@ fun SharingScreen(state: State, onEdit: (String?) -> Unit) {
             }
             HorizontalDivider(color = Surface)
         }
-        if (state.sent.isNotEmpty()) Text("Sent from this phone", Modifier.padding(top = 24.dp), color = Muted)
-        state.sent.take(20).forEach {
-            Text(
-                "${it.sender} to ${it.recipients.joinToString { id -> state.nameOf(id) }} · " +
-                    ago(it.at),
-                Modifier.padding(vertical = 6.dp),
-            )
-        }
     }
 }
 

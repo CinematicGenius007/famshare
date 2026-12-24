@@ -22,7 +22,19 @@ data class Received(
     val at: Long,
 )
 
-data class Sent(val sender: String, val code: String?, val recipients: List<String>, val at: Long)
+enum class Delivery { SENDING, SENT, FAILED }
+
+/** [text] is kept for notes only. A forwarded code keeps just the code. */
+data class Sent(
+    val id: String,
+    val kind: String,
+    val sender: String,
+    val code: String?,
+    val text: String,
+    val recipients: List<String>,
+    val at: Long,
+    val delivery: Delivery,
+)
 
 data class State(
     val status: Status = Status.NONE,
@@ -102,8 +114,9 @@ private fun encode(s: State): String = JSONObject()
         "sent",
         JSONArray(
             s.sent.map {
-                JSONObject().put("sender", it.sender).put("code", it.code)
-                    .put("to", JSONArray(it.recipients)).put("at", it.at)
+                JSONObject().put("id", it.id).put("kind", it.kind).put("sender", it.sender).put("code", it.code)
+                    .put("text", it.text).put("to", JSONArray(it.recipients)).put("at", it.at)
+                    .put("delivery", it.delivery.name)
             },
         ),
     )
@@ -128,7 +141,14 @@ private fun decode(json: String): State = JSONObject(json).run {
             )
         },
         sent = getJSONArray("sent").objects {
-            Sent(it.getString("sender"), it.stringOrNull("code"), it.getJSONArray("to").strings(), it.getLong("at"))
+            val sender = it.getString("sender")
+            val at = it.getLong("at")
+            // Entries written by version 0.1 have no id, kind, text or delivery.
+            Sent(
+                it.optString("id", "$at"), it.optString("kind", if (sender == "note") "note" else "otp"), sender,
+                it.stringOrNull("code"), it.optString("text"), it.getJSONArray("to").strings(), at,
+                Delivery.valueOf(it.optString("delivery", Delivery.SENT.name)),
+            )
         },
         pushToken = optString("pushToken"),
         inviteSecrets = getJSONArray("inviteSecrets").strings(),

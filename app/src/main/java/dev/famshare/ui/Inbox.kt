@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +46,7 @@ import dev.famshare.push.Notifications
 import dev.famshare.push.copyCode
 import kotlinx.coroutines.delay
 
-private const val OTP_LIFE = 10 * 60_000L
+const val OTP_LIFE = 10 * 60_000L
 
 @Composable
 fun InboxScreen(state: State, onNote: () -> Unit) {
@@ -69,22 +68,7 @@ fun InboxScreen(state: State, onNote: () -> Unit) {
         Setup()
         if (!canShow) Text("Codes stay hidden until this phone has a screen lock.", color = Stop)
         if (latest != null && canShow) CodeCard(state, latest, now)
-        if (state.inbox.isEmpty()) Text("Nothing yet.", Modifier.padding(vertical = 24.dp), color = Muted)
-        state.inbox.filter { it != latest || !canShow }.forEach { item ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                val label = if (item.kind == "note") "note" else item.sender
-                Text("${state.nameOf(item.from)} · $label", fontWeight = FontWeight.Bold)
-                val detail = when {
-                    item.kind == "note" -> item.text
-                    !canShow -> "Code hidden"
-                    now - item.at < OTP_LIFE -> "Code ${item.code ?: "in message: ${item.text}"}"
-                    else -> "Code ${item.code.orEmpty()} · expired"
-                }
-                Text(detail, color = Muted)
-                Text(ago(item.at, now), color = Muted, fontSize = 12.sp)
-            }
-            HorizontalDivider(color = Surface)
-        }
+        Feed(state, latest.takeIf { canShow }, canShow, now)
     }
 }
 

@@ -9,6 +9,7 @@ import dev.famshare.core.rosterText
 import dev.famshare.core.trustedMembers
 import dev.famshare.core.verify
 import dev.famshare.crypto.Keys
+import dev.famshare.data.Delivery
 import dev.famshare.data.Journal
 import dev.famshare.data.Received
 import dev.famshare.data.Sent
@@ -193,8 +194,30 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
     }
 
     /** [recipients] empty means everyone. */
+    private fun targets(recipients: Set<String>) =
+        state.others.filter { recipients.isEmpty() || it.id in recipients }
+
+    private fun sendId(text: String, sentAt: Long) = "$sentAt-${text.hashCode()}"
+
+    /** Lists an outgoing message as soon as it is queued, so the owner sees it before it leaves. */
+    fun queue(kind: String, sender: String, code: String?, text: String, recipients: Set<String>, sentAt: Long) {
+        val to = targets(recipients).map { it.id }
+        if (to.isEmpty()) return
+        val note = if (kind == "note") text else ""
+        record(Sent(sendId(text, sentAt), kind, sender, code, note, to, sentAt, Delivery.SENDING))
+    }
+
+    fun giveUp(text: String, sentAt: Long) {
+        val id = sendId(text, sentAt)
+        store.update { s -> s.copy(sent = s.sent.map { if (it.id == id) it.copy(delivery = Delivery.FAILED) else it }) }
+    }
+
+    private fun record(sent: Sent) {
+        store.update { s -> s.copy(sent = (listOf(sent) + s.sent.filter { it.id != sent.id }).take(100)) }
+    }
+
     fun send(kind: String, sender: String, code: String?, text: String, recipients: Set<String>, sentAt: Long) {
-        val targets = state.others.filter { recipients.isEmpty() || it.id in recipients }
+        val targets = targets(recipients)
         if (targets.isEmpty()) {
             Journal.info("nothing to send: no other phone chosen")
             return
@@ -216,7 +239,10 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
         val result = client().post("/messages", JSONObject().put("kind", kind).put("items", JSONArray(items)))
         val sentTo = result.getJSONArray("sent").let { list -> List(list.length()) { list.getString(it) } }
         Journal.info("relay accepted a $kind for ${sentTo.size} of ${targets.size}")
-        store.update { it.copy(sent = (listOf(Sent(sender, code, sentTo, sentAt)) + it.sent).take(100)) }
+        val note = if (kind == "note") text else ""
+        val delivery = if (sentTo.isEmpty()) Delivery.FAILED else Delivery.SENT
+        val to = sentTo.ifEmpty { targets.map { it.id } }
+        record(Sent(sendId(text, sentAt), kind, sender, code, note, to, sentAt, delivery))
     }
 
     fun setPushToken(token: String) {

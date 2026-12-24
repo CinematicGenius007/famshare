@@ -116,7 +116,7 @@ Messages are deleted on acknowledgement. A cron trigger deletes expired messages
 ## Security
 
 - **Pairing:** see below. The relay cannot add a member by itself.
-- **Visibility:** the sent log shows every forwarded code, and one switch stops all forwarding.
+- **Visibility:** the Inbox feed shows every forwarded code, and one switch stops all forwarding.
 - **Removal:** removing a member stops encryption to that device immediately.
 - **Logs:** neither the app nor the Worker logs message text, codes, sender names or tokens. The app keeps its last few hundred events on the phone (Family, then Activity log). The Worker logs each push result, visible with `npx wrangler tail`.
 
