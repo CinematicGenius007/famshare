@@ -40,7 +40,7 @@ import java.util.Date
 private data class Entry(
     val at: Long,
     val mine: Boolean,
-    /** Who and what, left out when the side of the bubble already says it. */
+    /** Who sent it, or who a sent message was limited to, and the code's sender. */
     val label: String?,
     val code: String?,
     val body: String,
@@ -48,8 +48,7 @@ private data class Entry(
 )
 
 private fun received(state: State, item: Received, canShow: Boolean, now: Long): Entry {
-    // With only one other phone, every received bubble is from it.
-    val from = state.nameOf(item.from).takeIf { state.others.size > 1 }
+    val from = state.nameOf(item.from)
     if (item.kind == "note") return Entry(item.at, false, from, null, item.text)
     val expired = now - item.at >= OTP_LIFE
     return Entry(
