@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
@@ -32,11 +30,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import dev.famshare.R
 import dev.famshare.app
 import dev.famshare.core.normalizeSender
 import dev.famshare.data.Rule
 import dev.famshare.data.State
-import dev.famshare.sms.SendWorker
 
 private fun State.names(ids: Set<String>) =
     if (ids.isEmpty()) "everyone" else ids.joinToString { nameOf(it) }
@@ -47,7 +45,7 @@ fun SharingScreen(state: State, onEdit: (String?) -> Unit) {
     Page(
         title = "Sharing",
         subtitle = "What this phone sends to family",
-        actions = { BigButton("Add sender", { onEdit(null) }, Icons.Outlined.Add) },
+        actions = { BigButton("Add sender", { onEdit(null) }, R.drawable.ic_plus) },
     ) {
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface).padding(16.dp),
@@ -119,26 +117,6 @@ fun SenderScreen(state: State, existing: String?, done: () -> Unit) {
             placeholder = { Text("VM-HDFCBK-T or a number") }, singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
         )
-        People(state, chosen) { chosen = it }
-    }
-}
-
-@Composable
-fun NoteScreen(state: State, done: () -> Unit) {
-    val context = LocalContext.current
-    var text by rememberSaveable { mutableStateOf("") }
-    var chosen by remember { mutableStateOf(emptySet<String>()) }
-    Page(
-        title = "Send a note",
-        subtitle = "Encrypted, kept for up to 7 days until it arrives",
-        actions = {
-            BigButton(
-                "Send", { SendWorker.send(context, "note", "note", null, text.trim(), chosen); done() },
-                enabled = text.isNotBlank(),
-            )
-        },
-    ) {
-        OutlinedTextField(text, { text = it.take(500) }, Modifier.fillMaxWidth(), label = { Text("Note") }, minLines = 4)
         People(state, chosen) { chosen = it }
     }
 }

@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import dev.famshare.R
 import dev.famshare.BuildConfig
 import dev.famshare.app
 import dev.famshare.core.pairingWords
@@ -75,7 +74,7 @@ fun Onboarding(state: State, actions: Actions) {
                 )
                 BigButton("Back", { creating = false }, container = Surface)
             } else {
-                BigButton("Scan a family code", ::scan, Icons.Outlined.QrCodeScanner, enabled = ready)
+                BigButton("Scan a family code", ::scan, R.drawable.ic_qr_code, enabled = ready)
                 BigButton("Start a new family", { creating = true }, container = Surface)
             }
         },

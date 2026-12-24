@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.annotation.DrawableRes
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -26,7 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,7 +91,7 @@ fun Page(
 fun BigButton(
     label: String,
     onClick: () -> Unit,
-    icon: ImageVector? = null,
+    @DrawableRes icon: Int? = null,
     container: Color = Signal,
     content: Color = Ink,
     enabled: Boolean = true,
@@ -104,7 +105,7 @@ fun BigButton(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, Modifier.size(20.dp))
+                Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
             }
             Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold)

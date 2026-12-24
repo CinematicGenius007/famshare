@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
@@ -35,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
+import dev.famshare.R
 import dev.famshare.app
 import dev.famshare.core.pairingWords
 import dev.famshare.data.State
@@ -51,7 +50,7 @@ fun FamilyScreen(state: State, actions: Actions, onInvite: () -> Unit, onLog: ()
         title = "Family",
         subtitle = "${phones(state.members.size)}, end-to-end encrypted",
         actions = {
-            BigButton("Add a phone", onInvite, Icons.Outlined.QrCode2)
+            BigButton("Add a phone", onInvite, R.drawable.ic_qr_code)
             BigButton("Activity log", onLog, container = Surface)
         },
     ) {

@@ -29,7 +29,7 @@ Each family runs its own relay. You need Node, JDK 17, the Android SDK, a Cloudf
    ```
 4. **First phone.** Choose "Start a new family". Do this right after deploying: the first phone to register owns the relay.
 5. **Other phones.** On the first phone choose Family, then "Add a phone". On the new phone choose "Scan a family code". Confirm only if both show the same three words.
-6. **On each sending phone.** Allow the permissions on the Inbox screen, then add senders under Sharing.
+6. **On each sending phone.** Allow the permissions on the Chats screen, then add senders under Sharing.
 
 If Android refuses SMS access, open the app's system settings page and choose "Allow restricted settings".
 

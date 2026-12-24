@@ -20,6 +20,8 @@ data class Received(
     val code: String?,
     val text: String,
     val at: Long,
+    /** Every phone it was sent to. Empty when only this one. */
+    val to: List<String> = emptyList(),
 )
 
 enum class Delivery { SENDING, SENT, FAILED }
@@ -48,6 +50,8 @@ data class State(
     val rules: List<Rule> = emptyList(),
     val inbox: List<Received> = emptyList(),
     val sent: List<Sent> = emptyList(),
+    /** Uids of received messages not yet opened. */
+    val unread: Set<String> = emptySet(),
     val pushToken: String = "",
     /** Secrets of invites this phone showed, to check join requests against. */
     val inviteSecrets: List<String> = emptyList(),
@@ -107,6 +111,7 @@ private fun encode(s: State): String = JSONObject()
             s.inbox.map {
                 JSONObject().put("uid", it.uid).put("from", it.from).put("kind", it.kind)
                     .put("sender", it.sender).put("code", it.code).put("text", it.text).put("at", it.at)
+                    .put("to", JSONArray(it.to))
             },
         ),
     )
@@ -120,6 +125,7 @@ private fun encode(s: State): String = JSONObject()
             },
         ),
     )
+    .put("unread", JSONArray(s.unread))
     .put("pushToken", s.pushToken)
     .put("inviteSecrets", JSONArray(s.inviteSecrets))
     .toString()
@@ -138,6 +144,7 @@ private fun decode(json: String): State = JSONObject(json).run {
             Received(
                 it.getString("uid"), it.getString("from"), it.getString("kind"), it.getString("sender"),
                 it.stringOrNull("code"), it.getString("text"), it.getLong("at"),
+                it.optJSONArray("to")?.strings().orEmpty(),
             )
         },
         sent = getJSONArray("sent").objects {
@@ -150,6 +157,7 @@ private fun decode(json: String): State = JSONObject(json).run {
                 Delivery.valueOf(it.optString("delivery", Delivery.SENT.name)),
             )
         },
+        unread = optJSONArray("unread")?.strings().orEmpty().toSet(),
         pushToken = optString("pushToken"),
         inviteSecrets = getJSONArray("inviteSecrets").strings(),
     )

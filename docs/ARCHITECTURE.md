@@ -29,7 +29,7 @@ Kotlin, Jetpack Compose, one Gradle module, `minSdk 29`, application id `dev.fam
 | `push` | FCM service. Decrypts and shows a notification with a Copy action. |
 | `data` | Rules, members, inbox and sent log, kept as JSON in app storage with backups off. |
 | `core` | Pure Kotlin: signed strings, trust checks, sender matching, code extraction. |
-| `ui` | Onboarding, Inbox (with permission setup), Sharing, Family, Send note. |
+| `ui` | Onboarding, Chats (with permission setup), threads, New chat, Sharing, Family. |
 
 ### Sender rules
 
@@ -116,7 +116,7 @@ Messages are deleted on acknowledgement. A cron trigger deletes expired messages
 ## Security
 
 - **Pairing:** see below. The relay cannot add a member by itself.
-- **Visibility:** the Inbox feed shows every forwarded code, and one switch stops all forwarding.
+- **Visibility:** the Codes thread shows every forwarded code, and one switch stops all forwarding.
 - **Removal:** removing a member stops encryption to that device immediately.
 - **Logs:** neither the app nor the Worker logs message text, codes, sender names or tokens. The app keeps its last few hundred events on the phone (Family, then Activity log). The Worker logs each push result, visible with `npx wrangler tail`.
 

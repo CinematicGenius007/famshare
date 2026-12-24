@@ -173,6 +173,7 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
                 Received(
                     plain.getString("u"), from, kind, plain.getString("s"),
                     plain.stringOrNull("c"), plain.getString("t"), plain.getLong("at"),
+                    plain.optJSONArray("r")?.let { r -> List(r.length()) { r.getString(it) } }.orEmpty(),
                 )
             }.onSuccess(::keep).onFailure { Journal.error("decrypting a $kind", it) }
         } else {
@@ -186,7 +187,9 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
         store.update { s ->
             // The same message can arrive by push and by fetch.
             new = s.inbox.none { it.uid == received.uid }
-            if (new) s.copy(inbox = (listOf(received) + s.inbox).sortedByDescending { it.at }.take(50)) else s
+            if (!new) return@update s
+            val inbox = (listOf(received) + s.inbox).sortedByDescending { it.at }.take(KEEP)
+            s.copy(inbox = inbox, unread = (s.unread + received.uid) intersect inbox.map { it.uid }.toSet())
         }
         if (!new) return
         Journal.info("received a ${received.kind}")
@@ -213,7 +216,7 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
     }
 
     private fun record(sent: Sent) {
-        store.update { s -> s.copy(sent = (listOf(sent) + s.sent.filter { it.id != sent.id }).take(100)) }
+        store.update { s -> s.copy(sent = (listOf(sent) + s.sent.filter { it.id != sent.id }).take(KEEP)) }
     }
 
     fun send(kind: String, sender: String, code: String?, text: String, recipients: Set<String>, sentAt: Long) {
@@ -228,6 +231,8 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
             .put("c", code)
             .put("t", text.take(MAX_TEXT))
             .put("at", sentAt)
+            // Lets each phone file a group message under the group.
+            .put("r", if (targets.size > 1) JSONArray(targets.map { it.id }) else null)
             .toString()
         val items = targets.map {
             val ciphertext = keys.encrypt(it.encKey, plain, context(state.deviceId, it.id, kind))
@@ -241,7 +246,8 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
         Journal.info("relay accepted a $kind for ${sentTo.size} of ${targets.size}")
         val note = if (kind == "note") text else ""
         val delivery = if (sentTo.isEmpty()) Delivery.FAILED else Delivery.SENT
-        val to = sentTo.ifEmpty { targets.map { it.id } }
+        // All chosen phones, so the message stays in the chat it was typed in.
+        val to = targets.map { it.id }
         record(Sent(sendId(text, sentAt), kind, sender, code, note, to, sentAt, delivery))
     }
 
@@ -256,7 +262,10 @@ class Family(private val store: Store, private val keys: Keys, private val onRec
     private fun context(from: String, to: String, kind: String) = "famshare|$from|$to|$kind"
 
     companion object {
-        /** Keeps the ciphertext under the relay's 4 KB limit, even for three-byte characters. */
-        const val MAX_TEXT = 900
+        /** Keeps the ciphertext under the relay's 4 KB limit: three-byte characters and a group list. */
+        const val MAX_TEXT = 700
+
+        /** Messages kept in each direction. */
+        const val KEEP = 300
     }
 }
