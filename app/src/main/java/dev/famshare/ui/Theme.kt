@@ -35,6 +35,8 @@ val Ink = Color(0xFF111111)
 val Muted = Color(0xFF55554F)
 val Surface = Color(0xFFF2F2F0)
 val Signal = Color(0xFFFFD100)
+/** A pale [Signal], behind what this phone sent. */
+val Mine = Color(0xFFFFF0B0)
 val Stop = Color(0xFFB3261E)
 
 @Composable
